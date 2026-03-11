@@ -2,7 +2,7 @@ BASE := http://localhost:3000
 PROD := https://friday-emails.vercel.app
 SECRET := 7a4df426e802ec19ce498861ca40eed096dd86f5944700120274cf2d10641fa0
 
-.PHONY: test health send send-sms bad-auth bad-body receive logs logs-search migrate prod-test prod-send prod-logs
+.PHONY: test health send send-sms bad-auth bad-body receive inbox logs logs-search migrate prod-test prod-send prod-inbox prod-logs
 
 migrate:
 	npx prisma migrate dev --name init
@@ -44,6 +44,10 @@ receive:
 		-H "Content-Type: application/json" \
 		-d '{"from":"someone@example.com","to":"jarvis.friday.coms@gmail.com","subject":"Inbound test","body":"Simulated inbound message.","channel":"email","secret":"$(SECRET)"}' | jq .
 
+inbox:
+	@echo "\n=== Check inbox (IMAP) ==="
+	@curl -s -H "Authorization: Bearer $(SECRET)" "$(BASE)/api/inbox" | jq .
+
 logs:
 	@echo "\n=== Fetch logs ==="
 	@curl -s -H "Authorization: Bearer $(SECRET)" "$(BASE)/api/logs?limit=5" | jq .
@@ -60,6 +64,10 @@ prod-send:
 	@curl -s -X POST $(PROD)/api/send \
 		-H "Content-Type: application/json" \
 		-d '{"to":"glenvar2022@gmail.com","subject":"Prod Test","body":"Hello from Vercel!","type":"email","secret":"$(SECRET)"}' | jq .
+
+prod-inbox:
+	@echo "\n=== Prod: Check inbox (IMAP) ==="
+	@curl -s -H "Authorization: Bearer $(SECRET)" "$(PROD)/api/inbox" | jq .
 
 prod-logs:
 	@echo "\n=== Prod: Fetch logs ==="
