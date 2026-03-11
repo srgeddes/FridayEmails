@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Message {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  direction String
+  channel   String
+  sender    String
+  recipient String
+  subject   String?
+  body      String?
+  status    String
+  error     String?
+
+  @@index([createdAt(sort: Desc)])
+  @@index([direction])
+  @@map("messages")
+}

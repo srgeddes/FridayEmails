@@ -1,0 +1,52 @@
+BASE := http://localhost:3000
+SECRET := 7a4df426e802ec19ce498861ca40eed096dd86f5944700120274cf2d10641fa0
+
+.PHONY: test health send send-sms bad-auth bad-body receive logs logs-search migrate
+
+migrate:
+	npx prisma migrate dev --name init
+
+test: health send bad-auth bad-body receive logs
+	@echo "\nAll tests ran."
+
+health:
+	@echo "\n=== Health check ==="
+	@curl -s $(BASE)/api/health | jq .
+
+send:
+	@echo "\n=== Send email ==="
+	@curl -s -X POST $(BASE)/api/send \
+		-H "Content-Type: application/json" \
+		-d '{"to":"glenvar2022@gmail.com","subject":"Test from FridayEmails","body":"Hello from the relay service!","type":"email","secret":"$(SECRET)"}' | jq .
+
+send-sms:
+	@echo "\n=== Send SMS ==="
+	@curl -s -X POST $(BASE)/api/send \
+		-H "Content-Type: application/json" \
+		-d '{"to":"8055551234@tmomail.net","subject":"SMS Test","body":"Hello via SMS gateway","type":"sms","secret":"$(SECRET)"}' | jq .
+
+bad-auth:
+	@echo "\n=== Bad auth (expect 401) ==="
+	@curl -s -X POST $(BASE)/api/send \
+		-H "Content-Type: application/json" \
+		-d '{"to":"x","subject":"x","body":"x","type":"email","secret":"wrong"}' | jq .
+
+bad-body:
+	@echo "\n=== Missing fields (expect 400) ==="
+	@curl -s -X POST $(BASE)/api/send \
+		-H "Content-Type: application/json" \
+		-d '{"to":"test@example.com","secret":"$(SECRET)"}' | jq .
+
+receive:
+	@echo "\n=== Receive webhook ==="
+	@curl -s -X POST $(BASE)/api/receive \
+		-H "Content-Type: application/json" \
+		-d '{"from":"someone@example.com","to":"jarvis.friday.coms@gmail.com","subject":"Inbound test","body":"Simulated inbound message.","channel":"email","secret":"$(SECRET)"}' | jq .
+
+logs:
+	@echo "\n=== Fetch logs ==="
+	@curl -s -H "Authorization: Bearer $(SECRET)" "$(BASE)/api/logs?limit=5" | jq .
+
+logs-search:
+	@echo "\n=== Logs with search ==="
+	@curl -s -H "Authorization: Bearer $(SECRET)" "$(BASE)/api/logs?limit=5&search=test&direction=outbound" | jq .
