@@ -56,7 +56,7 @@ logs-search:
 	@echo "\n=== Logs with search ==="
 	@curl -s -H "Authorization: Bearer $(SECRET)" "$(BASE)/api/logs?limit=5&search=test&direction=outbound" | jq .
 
-prod-test: prod-send prod-logs
+prod-test: prod-send prod-inbox prod-logs
 	@echo "\nProd tests ran."
 
 prod-send:

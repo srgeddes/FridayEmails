@@ -12,6 +12,8 @@ interface InboundMessage {
   date: string;
 }
 
+export const maxDuration = 30;
+
 export async function GET(req: NextRequest) {
   const secret = getSecretFromRequest(req);
   const authError = validateSecret(secret);
@@ -32,6 +34,8 @@ export async function GET(req: NextRequest) {
     secure: true,
     auth: { user, pass },
     logger: false,
+    greetingTimeout: 5000,
+    socketTimeout: 8000,
   });
 
   const messages: InboundMessage[] = [];
