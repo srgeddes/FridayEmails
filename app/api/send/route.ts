@@ -38,7 +38,13 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (typeof subject !== "string" || !subject.trim()) {
+  if (type !== "email" && type !== "sms") {
+    return NextResponse.json(
+      { success: false, error: "'type' must be 'email' or 'sms'" },
+      { status: 400 }
+    );
+  }
+  if (type === "email" && (typeof subject !== "string" || !subject.trim())) {
     return NextResponse.json(
       { success: false, error: "Missing or invalid 'subject'" },
       { status: 400 }
@@ -50,25 +56,21 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (type !== "email" && type !== "sms") {
-    return NextResponse.json(
-      { success: false, error: "'type' must be 'email' or 'sms'" },
-      { status: 400 }
-    );
-  }
 
   const sanitizedBody = messageBody.trim();
   const channel = type as "email" | "sms";
   const sender = process.env.GMAIL_USER ?? "unknown";
+  // SMS gateway: send empty subject so carriers don't prepend it to the text
+  const effectiveSubject = type === "sms" ? "" : (subject as string).trim();
 
-  const result = await sendEmail(to.trim(), subject.trim(), sanitizedBody);
+  const result = await sendEmail(to.trim(), effectiveSubject, sanitizedBody);
 
   const id = await logMessage({
     direction: "outbound",
     channel,
     sender,
     recipient: to.trim(),
-    subject: subject.trim(),
+    subject: effectiveSubject,
     body: sanitizedBody,
     status: result.success ? "sent" : "failed",
     error: result.success ? undefined : result.error,

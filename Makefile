@@ -1,7 +1,8 @@
 BASE := http://localhost:3000
+PROD := https://friday-emails.vercel.app
 SECRET := 7a4df426e802ec19ce498861ca40eed096dd86f5944700120274cf2d10641fa0
 
-.PHONY: test health send send-sms bad-auth bad-body receive logs logs-search migrate
+.PHONY: test health send send-sms bad-auth bad-body receive logs logs-search migrate prod-test prod-send prod-logs
 
 migrate:
 	npx prisma migrate dev --name init
@@ -23,7 +24,7 @@ send-sms:
 	@echo "\n=== Send SMS ==="
 	@curl -s -X POST $(BASE)/api/send \
 		-H "Content-Type: application/json" \
-		-d '{"to":"8055551234@tmomail.net","subject":"SMS Test","body":"Hello via SMS gateway","type":"sms","secret":"$(SECRET)"}' | jq .
+		-d '{"to":"5405253522@vtext.com","subject":"SMS Test","body":"Hello via SMS gateway","type":"sms","secret":"$(SECRET)"}' | jq .
 
 bad-auth:
 	@echo "\n=== Bad auth (expect 401) ==="
@@ -50,3 +51,16 @@ logs:
 logs-search:
 	@echo "\n=== Logs with search ==="
 	@curl -s -H "Authorization: Bearer $(SECRET)" "$(BASE)/api/logs?limit=5&search=test&direction=outbound" | jq .
+
+prod-test: prod-send prod-logs
+	@echo "\nProd tests ran."
+
+prod-send:
+	@echo "\n=== Prod: Send email ==="
+	@curl -s -X POST $(PROD)/api/send \
+		-H "Content-Type: application/json" \
+		-d '{"to":"glenvar2022@gmail.com","subject":"Prod Test","body":"Hello from Vercel!","type":"email","secret":"$(SECRET)"}' | jq .
+
+prod-logs:
+	@echo "\n=== Prod: Fetch logs ==="
+	@curl -s -H "Authorization: Bearer $(SECRET)" "$(PROD)/api/logs?limit=5" | jq .
